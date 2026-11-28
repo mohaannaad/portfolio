@@ -314,18 +314,12 @@
 
     // entrance
     gsap.from(inner, {
-      y: 120, rotateX: -8, opacity: 0, transformPerspective: 1200, duration: 1.3, ease: "expo.out",
+      y: 140, rotateX: -10, transformPerspective: 1200, transformOrigin: "50% 0%", duration: 1.3, ease: "expo.out",
       scrollTrigger: { trigger: card, start: "top 92%" },
     });
     gsap.from($$(".scard__body > *, .scard__cta", card), {
       y: 30, opacity: 0, duration: 1, stagger: 0.07, ease: "power3.out",
       scrollTrigger: { trigger: card, start: "top 70%" },
-    });
-
-    // image parallax inside the card
-    gsap.fromTo($(".scard__media img", card), { yPercent: -7 }, {
-      yPercent: 0, ease: "none",
-      scrollTrigger: { trigger: card, start: "top bottom", end: "top top", scrub: true },
     });
 
     // shrink + dim as the next cards stack on top
