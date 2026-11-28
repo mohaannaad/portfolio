@@ -191,8 +191,8 @@
     .to(".loader__logo", { scale: 1.25, duration: 0.5, ease: "back.out(3)" })
     .to(".loader__spinner", { opacity: 0, duration: 0.3 }, "<")
     .to([".preloader__name", ".preloader__meta"], { y: -16, opacity: 0, duration: 0.5, ease: "power3.in", stagger: 0.05 }, "<0.1")
-    .to(".loader", { scale: 0.2, opacity: 0, filter: "blur(10px)", duration: 0.7, ease: "expo.in" }, "<0.15")
-    .to(".preloader", { clipPath: "circle(0% at 50% 50%)", duration: 1.1, ease: "expo.inOut" }, "<0.35")
+    .to(".loader", { scale: 0.85, opacity: 0, duration: 0.6, ease: "power3.in" }, "<0.15")
+    .to(".preloader", { autoAlpha: 0, duration: 0.8, ease: "power2.inOut" }, "<0.3")
     .add(() => {
       document.body.classList.remove("is-loading");
       $(".preloader").style.pointerEvents = "none";

@@ -180,7 +180,6 @@ body:has(.cursor.is-view) .cursor-dot { opacity: 0 !important; }
   background: radial-gradient(circle at 50% 50%, #1a0b2e 0%, #0a0410 55%, #000 100%);
   display: grid; place-items: center;
   overflow: hidden;
-  clip-path: circle(150% at 50% 50%);
 }
 .preloader__grid {
   position: absolute; inset: 0;
