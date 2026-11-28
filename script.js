@@ -170,22 +170,34 @@
   const countEl = $(".preloader__count");
   const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
 
+  const progress = $(".loader__progress");
+  const nameEl = $(".preloader__name span");
+  nameEl.innerHTML = [...nameEl.textContent].map((c) => (c === " " ? " " : `<span class="char">${c}</span>`)).join("");
+
   intro
-    .from(".preloader__name span", { yPercent: 110, duration: 1.1, stagger: 0.08 })
+    .from(".loader", { scale: 0.6, opacity: 0, duration: 1.2, ease: "expo.out" })
+    .from(".preloader__name .char", { yPercent: 120, opacity: 0, duration: 0.9, stagger: 0.025 }, "<0.15")
+    .from(".preloader__meta", { y: 10, opacity: 0, duration: 0.8 }, "<0.2")
     .to(counter, {
       v: 100,
-      duration: 1.6,
+      duration: 2,
       ease: "power2.inOut",
-      onUpdate: () => (countEl.textContent = String(Math.round(counter.v)).padStart(3, "0")),
-    }, 0.1)
-    .to(".preloader__bar i", { scaleX: 1, duration: 1.6, ease: "power2.inOut" }, 0.1)
-    .to(".preloader__name span", { yPercent: -110, duration: 0.8, stagger: 0.05, ease: "expo.in" }, ">-0.05")
-    .to(".preloader", { clipPath: "inset(0 0 100% 0)", duration: 1.1, ease: "expo.inOut" }, "<0.45")
+      onUpdate: () => {
+        countEl.textContent = Math.round(counter.v);
+        progress.style.strokeDashoffset = 100 - counter.v;
+      },
+    }, 0.3)
+    // exit: loader pops, content lifts away, curtain closes into the center
+    .to(".loader__logo", { scale: 1.25, duration: 0.5, ease: "back.out(3)" })
+    .to(".loader__spinner", { opacity: 0, duration: 0.3 }, "<")
+    .to([".preloader__name", ".preloader__meta"], { y: -16, opacity: 0, duration: 0.5, ease: "power3.in", stagger: 0.05 }, "<0.1")
+    .to(".loader", { scale: 0.2, opacity: 0, filter: "blur(10px)", duration: 0.7, ease: "expo.in" }, "<0.15")
+    .to(".preloader", { clipPath: "circle(0% at 50% 50%)", duration: 1.1, ease: "expo.inOut" }, "<0.35")
     .add(() => {
       document.body.classList.remove("is-loading");
       $(".preloader").style.pointerEvents = "none";
       lenis && lenis.start();
-    }, "<0.4")
+    }, "<0.3")
     .from(".avatar", { scale: 0.4, opacity: 0, filter: "blur(20px)", duration: 1.6, ease: "expo.out" }, "<0.1")
     .from(".avatar__ring", { rotate: -180, duration: 1.8 }, "<")
     .from(".avatar__orbit", { scale: 0.6, opacity: 0, duration: 1.6 }, "<0.2")
