@@ -39,21 +39,33 @@
   ];
 
   const grid = $(".js-archive");
+  const TAG = { web: "Web", mobile: "Mobile App", brand: "Branding" };
   if (grid) {
     grid.innerHTML = archive
       .map(
-        (p, i) => `
-      <a class="prow" href="${BE + p.url}" target="_blank" rel="noopener" data-filter="${p.f}" data-img="${CDN + p.img}" data-cursor="View">
-        <span class="prow__num">${String(i + 1).padStart(2, "0")}</span>
-        <span class="prow__thumb"><img loading="lazy" src="${CDN + p.img}" alt="" /></span>
-        <span><h4 class="prow__title">${p.t}</h4><span class="prow__sub">${p.c}</span></span>
-        <span class="prow__cat">${p.c}</span>
-        <span class="prow__arrow">↗</span>
+        (p) => `
+      <a class="bcard" href="${BE + p.url}" target="_blank" rel="noopener" data-filter="${p.f}" data-cursor="View">
+        <div class="bcard__img"><img loading="lazy" src="${CDN + p.img}" alt="${p.t} — ${p.c}" /></div>
+        <span class="bcard__tag">${TAG[p.f]}</span>
+        <div class="bcard__info">
+          <div><h4 class="bcard__title">${p.t}</h4><span class="bcard__cat">${p.c}</span></div>
+          <span class="bcard__arrow">↗</span>
+        </div>
       </a>`
       )
       .join("");
     $(".js-archive-count").textContent = String(archive.length).padStart(2, "0");
   }
+
+  // Bento rhythm: every 5 visible cards = 1 big + 4 small, big side alternates
+  const layoutBento = () => {
+    $$(".bcard:not(.is-hidden)").forEach((card, i) => {
+      const big = i % 5 === 0;
+      card.classList.toggle("is-big", big);
+      card.classList.toggle("is-right", big && Math.floor(i / 5) % 2 === 1);
+    });
+  };
+  layoutBento();
 
   /* ---------------------------------------------------------
      Small utilities
@@ -83,18 +95,33 @@
   burger.addEventListener("click", () => toggleMenu());
   $$(".menu a").forEach((a) => a.addEventListener("click", () => toggleMenu(false)));
 
-  // Archive filters
+  // Archive filters (animated with GSAP Flip when available)
   $$(".filter").forEach((btn) =>
     btn.addEventListener("click", () => {
+      if (btn.classList.contains("is-active")) return;
       $$(".filter").forEach((b) => b.classList.toggle("is-active", b === btn));
       const f = btn.dataset.filter;
-      const cards = $$(".prow");
-      const show = cards.filter((c) => f === "all" || c.dataset.filter === f);
-      cards.forEach((c) => c.classList.toggle("is-hidden", !show.includes(c)));
-      if (hasGSAP && !reduceMotion) {
-        gsap.fromTo(show, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.04, ease: "power3.out", overwrite: true });
+      const cards = $$(".bcard");
+      const canFlip = typeof window.Flip !== "undefined" && hasGSAP && !reduceMotion;
+      const state = canFlip ? Flip.getState(cards) : null;
+
+      cards.forEach((c) => c.classList.toggle("is-hidden", !(f === "all" || c.dataset.filter === f)));
+      layoutBento();
+
+      if (canFlip) {
+        Flip.from(state, {
+          duration: 0.9,
+          ease: "expo.inOut",
+          scale: true,
+          absolute: true,
+          stagger: 0.02,
+          onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.7, ease: "expo.out", delay: 0.25 }),
+          onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.8, duration: 0.4, ease: "power2.in" }),
+          onComplete: () => ScrollTrigger.refresh(),
+        });
+      } else if (hasGSAP) {
+        ScrollTrigger.refresh();
       }
-      if (hasGSAP) ScrollTrigger.refresh();
     })
   );
 
@@ -109,6 +136,7 @@
   }
 
   gsap.registerPlugin(ScrollTrigger);
+  if (window.Flip) gsap.registerPlugin(Flip);
   document.documentElement.classList.add("js-ready");
 
   /* ---------------------------------------------------------
@@ -340,53 +368,15 @@
     }
   });
 
-  // Archive rows
-  ScrollTrigger.batch(".prow", {
-    start: "top 94%",
-    onEnter: (batch) => gsap.from(batch, { y: 50, opacity: 0, duration: 1, stagger: 0.06, ease: "expo.out" }),
+  // Bento cards entrance
+  ScrollTrigger.batch(".bcard", {
+    start: "top 92%",
+    onEnter: (batch) =>
+      gsap.fromTo(batch,
+        { y: 80, scale: 0.92, clipPath: "inset(12% 12% 12% 12% round 22px)" },
+        { y: 0, scale: 1, clipPath: "inset(0% 0% 0% 0% round 22px)", duration: 1.3, stagger: 0.08, ease: "expo.out", clearProps: "clipPath,transform" }),
     once: true,
   });
-
-  // Floating image preview that follows the cursor over the list
-  const preview = $(".preview");
-  if (preview && isFinePointer && !reduceMotion) {
-    const pInner = $(".preview__inner");
-    const px = gsap.quickTo(preview, "x", { duration: 0.6, ease: "power3" });
-    const py = gsap.quickTo(preview, "y", { duration: 0.6, ease: "power3" });
-    const pr = gsap.quickTo(preview, "rotate", { duration: 0.8, ease: "power3" });
-    let lastX = 0, current = "";
-    const list = $(".plist");
-
-    list.addEventListener("mousemove", (e) => {
-      px(e.clientX); py(e.clientY);
-      pr(gsap.utils.clamp(-12, 12, (e.clientX - lastX) * 0.6));
-      lastX = e.clientX;
-    });
-    list.addEventListener("mouseenter", (e) => {
-      gsap.set(preview, { x: e.clientX, y: e.clientY });
-      lastX = e.clientX;
-      gsap.to(preview, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out" });
-    });
-    list.addEventListener("mouseleave", () => {
-      gsap.to(preview, { opacity: 0, scale: 0.6, duration: 0.4, ease: "power3.in" });
-      current = "";
-    });
-    $$(".prow", list).forEach((row) => {
-      row.addEventListener("mouseenter", () => {
-        const src = row.dataset.img;
-        if (src === current) return;
-        current = src;
-        const img = new Image();
-        img.src = src;
-        img.alt = "";
-        pInner.appendChild(img);
-        gsap.fromTo(img, { clipPath: "inset(100% 0 0 0)", scale: 1.3 }, {
-          clipPath: "inset(0% 0 0 0)", scale: 1, duration: 0.7, ease: "expo.out",
-          onComplete: () => { while (pInner.children.length > 1) pInner.firstChild.remove(); },
-        });
-      });
-    });
-  }
 
   // Process — horizontal scroll on desktop
   const mm = gsap.matchMedia();
