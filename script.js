@@ -42,13 +42,13 @@
   if (grid) {
     grid.innerHTML = archive
       .map(
-        (p) => `
-      <a class="card" href="${BE + p.url}" target="_blank" rel="noopener" data-filter="${p.f}" data-cursor="Open">
-        <div class="card__img"><img loading="lazy" src="${CDN + p.img}" alt="${p.t} — ${p.c}" /></div>
-        <div class="card__body">
-          <div><h4 class="card__title">${p.t}</h4><span class="card__cat">${p.c}</span></div>
-          <span class="card__arrow">↗</span>
-        </div>
+        (p, i) => `
+      <a class="prow" href="${BE + p.url}" target="_blank" rel="noopener" data-filter="${p.f}" data-img="${CDN + p.img}" data-cursor="View">
+        <span class="prow__num">${String(i + 1).padStart(2, "0")}</span>
+        <span class="prow__thumb"><img loading="lazy" src="${CDN + p.img}" alt="" /></span>
+        <span><h4 class="prow__title">${p.t}</h4><span class="prow__sub">${p.c}</span></span>
+        <span class="prow__cat">${p.c}</span>
+        <span class="prow__arrow">↗</span>
       </a>`
       )
       .join("");
@@ -88,11 +88,11 @@
     btn.addEventListener("click", () => {
       $$(".filter").forEach((b) => b.classList.toggle("is-active", b === btn));
       const f = btn.dataset.filter;
-      const cards = $$(".card");
+      const cards = $$(".prow");
       const show = cards.filter((c) => f === "all" || c.dataset.filter === f);
       cards.forEach((c) => c.classList.toggle("is-hidden", !show.includes(c)));
       if (hasGSAP && !reduceMotion) {
-        gsap.fromTo(show, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.05, ease: "power3.out", overwrite: true });
+        gsap.fromTo(show, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.04, ease: "power3.out", overwrite: true });
       }
       if (hasGSAP) ScrollTrigger.refresh();
     })
@@ -303,32 +303,96 @@
     scrollTrigger: { trigger: ".about__cards", start: "top 85%" },
   });
 
-  // Featured projects
-  $$(".project").forEach((p) => {
-    const media = $(".project__media", p);
-    const img = $("img", media);
-    const info = $(".project__info", p);
+  // Featured projects — sticky stacking cards
+  const scards = $$(".scard");
+  scards.forEach((card, i) => {
+    card.style.setProperty("--i", i);
+    const inner = $(".scard__inner", card);
+    const shade = document.createElement("div");
+    shade.className = "scard__shade";
+    inner.appendChild(shade);
 
-    gsap.fromTo(media,
-      { clipPath: "inset(18% 12% 18% 12% round 40px)" },
-      { clipPath: "inset(0% 0% 0% 0% round 28px)", ease: "expo.out", duration: 1.6,
-        scrollTrigger: { trigger: p, start: "top 82%" } });
-    gsap.fromTo(img, { yPercent: -12 }, {
+    // entrance
+    gsap.from(inner, {
+      y: 120, rotateX: -8, opacity: 0, transformPerspective: 1200, duration: 1.3, ease: "expo.out",
+      scrollTrigger: { trigger: card, start: "top 92%" },
+    });
+    gsap.from($$(".scard__body > *, .scard__cta", card), {
+      y: 30, opacity: 0, duration: 1, stagger: 0.07, ease: "power3.out",
+      scrollTrigger: { trigger: card, start: "top 70%" },
+    });
+
+    // image parallax inside the card
+    gsap.fromTo($(".scard__media img", card), { yPercent: -10 }, {
       yPercent: 0, ease: "none",
-      scrollTrigger: { trigger: p, start: "top bottom", end: "bottom top", scrub: true },
+      scrollTrigger: { trigger: card, start: "top bottom", end: "top top", scrub: true },
     });
-    gsap.from(info.children, {
-      y: 40, opacity: 0, duration: 1, stagger: 0.08, ease: "power3.out",
-      scrollTrigger: { trigger: p, start: "top 75%" },
-    });
+
+    // shrink + dim as the next cards stack on top
+    if (i < scards.length - 1) {
+      const last = scards[scards.length - 1];
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: card,
+          start: () => "top " + parseFloat(getComputedStyle(card).top),
+          endTrigger: last,
+          end: () => "top " + parseFloat(getComputedStyle(last).top),
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
+      });
+      tl.to(card, { scale: 0.86 + i * 0.02, ease: "none" }, 0)
+        .to(shade, { opacity: 0.55, ease: "none" }, 0);
+    }
   });
 
-  // Archive cards
-  ScrollTrigger.batch(".card", {
-    start: "top 92%",
-    onEnter: (batch) => gsap.from(batch, { y: 60, opacity: 0, duration: 1, stagger: 0.08, ease: "expo.out" }),
+  // Archive rows
+  ScrollTrigger.batch(".prow", {
+    start: "top 94%",
+    onEnter: (batch) => gsap.from(batch, { y: 50, opacity: 0, duration: 1, stagger: 0.06, ease: "expo.out" }),
     once: true,
   });
+
+  // Floating image preview that follows the cursor over the list
+  const preview = $(".preview");
+  if (preview && isFinePointer && !reduceMotion) {
+    const pInner = $(".preview__inner");
+    const px = gsap.quickTo(preview, "x", { duration: 0.6, ease: "power3" });
+    const py = gsap.quickTo(preview, "y", { duration: 0.6, ease: "power3" });
+    const pr = gsap.quickTo(preview, "rotate", { duration: 0.8, ease: "power3" });
+    let lastX = 0, current = "";
+    const list = $(".plist");
+
+    list.addEventListener("mousemove", (e) => {
+      px(e.clientX); py(e.clientY);
+      pr(gsap.utils.clamp(-12, 12, (e.clientX - lastX) * 0.6));
+      lastX = e.clientX;
+    });
+    list.addEventListener("mouseenter", (e) => {
+      gsap.set(preview, { x: e.clientX, y: e.clientY });
+      lastX = e.clientX;
+      gsap.to(preview, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out" });
+    });
+    list.addEventListener("mouseleave", () => {
+      gsap.to(preview, { opacity: 0, scale: 0.6, duration: 0.4, ease: "power3.in" });
+      current = "";
+    });
+    $$(".prow", list).forEach((row) => {
+      row.addEventListener("mouseenter", () => {
+        const src = row.dataset.img;
+        if (src === current) return;
+        current = src;
+        const img = new Image();
+        img.src = src;
+        img.alt = "";
+        pInner.appendChild(img);
+        gsap.fromTo(img, { clipPath: "inset(100% 0 0 0)", scale: 1.3 }, {
+          clipPath: "inset(0% 0 0 0)", scale: 1, duration: 0.7, ease: "expo.out",
+          onComplete: () => { while (pInner.children.length > 1) pInner.firstChild.remove(); },
+        });
+      });
+    });
+  }
 
   // Process — horizontal scroll on desktop
   const mm = gsap.matchMedia();
