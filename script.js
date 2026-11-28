@@ -323,7 +323,7 @@
     });
 
     // image parallax inside the card
-    gsap.fromTo($(".scard__media img", card), { yPercent: -10 }, {
+    gsap.fromTo($(".scard__media img", card), { yPercent: -7 }, {
       yPercent: 0, ease: "none",
       scrollTrigger: { trigger: card, start: "top bottom", end: "top top", scrub: true },
     });
