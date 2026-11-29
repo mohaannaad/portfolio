@@ -4,6 +4,12 @@
 (() => {
   "use strict";
 
+  // Always start at the top on refresh (no scroll restoration, no #hash jump)
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  window.scrollTo(0, 0);
+  window.addEventListener("pageshow", () => window.scrollTo(0, 0));
+
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
   const isFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
