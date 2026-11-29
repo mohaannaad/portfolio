@@ -1040,8 +1040,8 @@ body.menu-open .nav { background: transparent; backdrop-filter: none; border-col
 /* ---------- Footer ---------- */
 .footer { padding: 0 var(--pad) 1.5rem; overflow: hidden; }
 .footer__big {
-  font: 600 clamp(4rem, 19vw, 20rem)/0.85 var(--f-display);
-  letter-spacing: -0.005em;
+  font: 700 clamp(4rem, 19vw, 20rem)/0.85 "Clash Display", var(--f-display);
+  letter-spacing: -0.04em;
   text-align: center;
   color: transparent;
   background: linear-gradient(180deg, rgba(167, 139, 250, 0.35), rgba(59, 130, 246, 0.05) 75%, transparent);
