@@ -408,10 +408,36 @@
     );
   });
 
-  // Experience rows
-  gsap.from(".xp__item", {
-    y: 50, opacity: 0, duration: 1, stagger: 0.12, ease: "power3.out",
-    scrollTrigger: { trigger: ".xp", start: "top 82%" },
+  // Experience timeline — the line draws itself, nodes light up as you reach them
+  gsap.to(".tl__line b", {
+    scaleY: 1, ease: "none",
+    scrollTrigger: { trigger: ".tl", start: "top 60%", end: "bottom 60%", scrub: 0.6 },
+  });
+  const isMobileTl = () => window.matchMedia("(max-width: 860px)").matches;
+  $$(".tl__item").forEach((item, i) => {
+    const fromSide = isMobileTl() ? 40 : (i % 2 === 0 ? 90 : -90);
+    ScrollTrigger.create({
+      trigger: item, start: "top 60%",
+      onEnter: () => item.classList.add("is-active"),
+      onLeaveBack: () => item.classList.remove("is-active"),
+    });
+    gsap.from($(".tl__card", item), {
+      x: fromSide, opacity: 0, rotateY: i % 2 === 0 ? -12 : 12, transformPerspective: 1000,
+      duration: 1.3, ease: "expo.out",
+      scrollTrigger: { trigger: item, start: "top 80%" },
+    });
+    gsap.from($$(".tl__head, .tl__role, .tl__desc, .tl__tags li", item), {
+      y: 20, opacity: 0, duration: 0.8, stagger: 0.04, ease: "power3.out",
+      scrollTrigger: { trigger: item, start: "top 75%" },
+    });
+    gsap.from($(".tl__year", item), {
+      y: 60, opacity: 0, duration: 1.2, ease: "expo.out",
+      scrollTrigger: { trigger: item, start: "top 80%" },
+    });
+    gsap.from($(".tl__node", item), {
+      scale: 0, duration: 0.8, ease: "back.out(3)",
+      scrollTrigger: { trigger: item, start: "top 75%" },
+    });
   });
   gsap.from(".toolbox__col", {
     y: 60, opacity: 0, duration: 1, stagger: 0.1, ease: "expo.out",
