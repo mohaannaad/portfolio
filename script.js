@@ -142,6 +142,8 @@
   }
 
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.clearScrollMemory("manual");
+  window.addEventListener("beforeunload", () => window.scrollTo(0, 0));
   if (window.Flip) gsap.registerPlugin(Flip);
   document.documentElement.classList.add("js-ready");
 
