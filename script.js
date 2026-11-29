@@ -80,8 +80,8 @@
   const timeEl = $(".js-time");
   const tick = () => {
     if (!timeEl) return;
-    timeEl.textContent = new Intl.DateTimeFormat("en-GB", {
-      hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo",
+    timeEl.textContent = new Intl.DateTimeFormat("en-US", {
+      hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Cairo",
     }).format(new Date());
   };
   tick();
